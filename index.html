@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CerberAI — Мощнейший ИИ-ассистент</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cerber: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        },
+                        dark: {
+                            900: '#0a0a0f',
+                            800: '#12121a',
+                            700: '#1a1a25',
+                            600: '#252535',
+                            500: '#353545',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'float': 'float 6s ease-in-out infinite',
+                        'typing': 'typing 1.5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px rgba(14, 165, 233, 0.5), 0 0 20px rgba(14, 165, 233, 0.3)' },
+                            '100%': { boxShadow: '0 0 20px rgba(14, 165, 233, 0.8), 0 0 40px rgba(14, 165, 233, 0.5)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        typing: {
+                            '0%, 100%': { opacity: '0.2' },
+                            '50%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: #0a0a0f;
+            color: #e2e8f0;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glass-panel {
+            background: rgba(26, 26, 37, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .message-bubble-user {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        }
+        .message-bubble-ai {
+            background: rgba(37, 37, 53, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .model-card {
+            transition: all 0.3s ease;
+        }
+        .model-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px -10px rgba(14, 165, 233, 0.3);
+        }
+        .nav-item.active {
+            background: rgba(14, 165, 233, 0.15);
+            border-left: 3px solid #0ea5e9;
+        }
+        .glow-border {
+            position: relative;
+        }
+        .glow-border::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
+            border-radius: inherit;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .glow-border:hover::before {
+            opacity: 0.5;
+        }
+    </style>
+<base target="_blank">
+</head>
+<body class="font-sans antialiased overflow-hidden">
+    <div id="app" class="h-screen flex">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-80 bg-dark-800 border-r border-dark-600 flex flex-col transition-all duration-300">
+            <!-- Logo -->
+            <div class="p-6 border-b border-dark-600">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cerber-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cerber-500/20">
+                        <i data-lucide="brain-circuit" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold gradient-text">CerberAI</h1>
+                        <p class="text-xs text-gray-500">130+ нейросетей</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Chat Button -->
+            <div class="p-4">
+                <button onclick="startNewChat()" class="w-full glow-border bg-dark-700 hover:bg-dark-600 text-white font-medium py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all group">
+                    <i data-lucide="plus" class="w-5 h-5 group-hover:rotate-90 transition-transform"></i>
+                    <span>Новый чат</span>
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 overflow-y-auto px-3 space-y-1">
+                <button onclick="showSection('chat')" id="nav-chat" class="nav-item active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700 hover:text-white transition-all">
+                    <i data-lucide="message-square" class="w-5 h-5"></i>
+                    <span>Чат с ИИ</span>
+                </button>
+                <button onclick="showSection('models')" id="nav-models" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700 hover:text-white transition-all">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                    <span>Модели</span>
+                </button>
+                <button onclick="showSection('balance')" id="nav-balance" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700 hover:text-white transition-all">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                    <span>Баланс</span>
+                    <span id="sidebar-tokens" class="ml-auto bg-cerber-600 text-white text-xs px-2 py-1 rounded-full">100</span>
+                </button>
+                <button onclick="showSection('profile')" id="nav-profile" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700 hover:text-white transition-all">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span>Профиль</span>
+                </button>
+                <button onclick="showSection('settings')" id="nav-settings" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-dark-700 hover:text-white transition-all">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Настройки</span>
+                </button>
+            </nav>
+
+            <!-- Chat History -->
+            <div class="px-4 py-2">
+                <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">История</h3>
+                <div id="chat-history" class="space-y-1 max-h-40 overflow-y-auto scrollbar-hide">
+                    <!-- History items will be added here -->
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="p-4 border-t border-dark-600">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cerber-400 to-purple-500 flex items-center justify-center text-white font-bold">
+                        U
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-white truncate">Пользователь</p>
+                        <p id="user-status" class="text-xs text-gray-500">Стандарт</p>
+                    </div>
+                    <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-white">
+                        <i data-lucide="panel-left-close" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col bg-dark-900 relative">
+            <!-- Mobile Header -->
+            <header class="lg:hidden flex items-center justify-between p-4 border-b border-dark-600 bg-dark-800">
+                <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <h1 class="text-lg font-bold gradient-text">CerberAI</h1>
+                <div class="w-6"></div>
+            </header>
+
+            <!-- Chat Section -->
+            <div id="section-chat" class="section flex-1 flex flex-col">
+                <!-- Messages Area -->
+                <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-hide">
+                    <!-- Welcome Message -->
+                    <div class="flex gap-4">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cerber-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="brain-circuit" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div class="flex-1 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold text-white">CerberAI</span>
+                                <span class="text-xs text-gray-500">сейчас</span>
+                            </div>
+                            <div class="message-bubble-ai rounded-2xl rounded-tl-sm p-4 max-w-3xl">
+                                <p class="text-gray-200 leading-relaxed">
+                                    🔱 <strong>Привет!</strong> Я CerberAI — умный ИИ-ассистент нового поколения.<br><br>
+                                    Я сам анализирую твой запрос и выбираю наилучшую нейросеть из более чем <strong>130+ моделей</strong>.<br><br>
+                                    💡 <strong>Просто напиши что тебе нужно:</strong>
+                                </p>
+                                <ul class="mt-3 space-y-1 text-gray-300">
+                                    <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-cerber-400"></i> Написать текст или статью</li>
+                                    <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-cerber-400"></i> Помочь с кодом</li>
+                                    <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-cerber-400"></i> Сгенерировать изображение</li>
+                                    <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-cerber-400"></i> Ответить на любой вопрос</li>
+                                </ul>
+                                <p class="mt-3 text-sm text-gray-400">
+                                    💰 На твоём счету: <strong class="text-cerber-400">100 токенов</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="p-4 border-t border-dark-600 bg-dark-800/50 backdrop-blur">
+                    <div class="max-w-4xl mx-auto">
+                        <!-- Model Selector -->
+                        <div class="flex items-center gap-2 mb-3 overflow-x-auto scrollbar-hide">
+                            <button onclick="setRequestType('auto')" class="request-type-btn active px-3 py-1.5 rounded-full text-xs font-medium bg-cerber-600 text-white whitespace-nowrap transition-all" data-type="auto">
+                                🤖 Авто
+                            </button>
+                            <button onclick="setRequestType('text')" class="request-type-btn px-3 py-1.5 rounded-full text-xs font-medium bg-dark-700 text-gray-400 hover:bg-dark-600 whitespace-nowrap transition-all" data-type="text">
+                                💬 Текст
+                            </button>
+                            <button onclick="setRequestType('code')" class="request-type-btn px-3 py-1.5 rounded-full text-xs font-medium bg-dark-700 text-gray-400 hover:bg-dark-600 whitespace-nowrap transition-all" data-type="code">
+                                💻 Код
+                            </button>
+                            <button onclick="setRequestType('image')" class="request-type-btn px-3 py-1.5 rounded-full text-xs font-medium bg-dark-700 text-gray-400 hover:bg-dark-600 whitespace-nowrap transition-all" data-type="image">
+                                🎨 Изображение
+                            </button>
+                            <button onclick="setRequestType('detailed')" class="request-type-btn px-3 py-1.5 rounded-full text-xs font-medium bg-dark-700 text-gray-400 hover:bg-dark-600 whitespace-nowrap transition-all" data-type="detailed">
+                                📊 Детально
+                            </button>
+                        </div>
+
+                        <!-- Input Box -->
+                        <div class="relative">
+                            <textarea 
+                                id="message-input" 
+                                rows="1"
+                                class="w-full bg-dark-700 border border-dark-500 rounded-2xl pl-4 pr-14 py-4 text-white placeholder-gray-500 focus:outline-none focus:border-cerber-500 focus:ring-1 focus:ring-cerber-500 resize-none transition-all"
+                                placeholder="Введите ваш запрос..."
+                                onkeydown="handleKeyDown(event)"
+                                oninput="autoResize(this)"
+                            ></textarea>
+                            <button onclick="sendMessage()" id="send-btn" class="absolute right-2 bottom-2 p-2 bg-cerber-600 hover:bg-cerber-500 text-white rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i data-lucide="send" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2 text-center">
+                            Enter — отправить, Shift+Enter — новая строка
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Models Section -->
+            <div id="section-models" class="section hidden flex-1 overflow-y-auto p-6">
+                <div class="max-w-6xl mx-auto">
+                    <h2 class="text-3xl font-bold gradient-text mb-2">Каталог нейросетей</h2>
+                    <p class="text-gray-400 mb-8">130+ моделей для любых задач</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="models-grid">
+                        <!-- Models will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Balance Section -->
+            <div id="section-balance" class="section hidden flex-1 overflow-y-auto p-6">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-bold gradient-text mb-6">Баланс</h2>
+
+                    <div class="glass-panel rounded-2xl p-6 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-gray-400">Текущий баланс</span>
+                            <span id="balance-amount" class="text-4xl font-bold text-white">100</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-cerber-400">
+                            <i data-lucide="coins" class="w-5 h-5"></i>
+                            <span class="font-medium">токенов</span>
+                        </div>
+                    </div>
+
+                    <h3 class="text-lg font-semibold text-white mb-4">Пополнить баланс</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="token-packs">
+                        <!-- Token packs will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Section -->
+            <div id="section-profile" class="section hidden flex-1 overflow-y-auto p-6">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-bold gradient-text mb-6">Профиль</h2>
+
+                    <div class="glass-panel rounded-2xl p-6 space-y-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-20 h-20 rounded-full bg-gradient-to-br from-cerber-400 to-purple-500 flex items-center justify-center text-2xl font-bold text-white">
+                                U
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold text-white">Пользователь</h3>
+                                <p id="profile-status" class="text-gray-400">Стандарт</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 pt-4 border-t border-dark-600">
+                            <div class="text-center p-4 bg-dark-700 rounded-xl">
+                                <p id="stat-messages" class="text-2xl font-bold text-white">0</p>
+                                <p class="text-sm text-gray-400">Сообщений</p>
+                            </div>
+                            <div class="text-center p-4 bg-dark-700 rounded-xl">
+                                <p id="stat-tokens" class="text-2xl font-bold text-white">0</p>
+                                <p class="text-sm text-gray-400">Потрачено токенов</p>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-dark-600">
+                            <h4 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Лимиты</h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-300">💬 Текст</span>
+                                    <span class="text-cerber-400">Без лимита</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-300">🎨 Изображения</span>
+                                    <span class="text-cerber-400">Без лимита</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-300">🎬 Видео</span>
+                                    <span class="text-cerber-400">Без лимита</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="section-settings" class="section hidden flex-1 overflow-y-auto p-6">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-bold gradient-text mb-6">Настройки</h2>
+
+                    <div class="glass-panel rounded-2xl p-6 space-y-6">
+                        <div class="flex items-center justify-between py-2">
+                            <div>
+                                <h3 class="text-white font-medium">Тёмная тема</h3>
+                                <p class="text-sm text-gray-400">Всегда включена в CerberAI</p>
+                            </div>
+                            <div class="w-12 h-6 bg-cerber-600 rounded-full relative">
+                                <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between py-2 border-t border-dark-600">
+                            <div>
+                                <h3 class="text-white font-medium">Звуковые эффекты</h3>
+                                <p class="text-sm text-gray-400">Звук при отправке сообщений</p>
+                            </div>
+                            <button onclick="toggleSetting(this)" class="w-12 h-6 bg-dark-600 rounded-full relative transition-colors">
+                                <div class="absolute left-1 top-1 w-4 h-4 bg-gray-400 rounded-full transition-all"></div>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between py-2 border-t border-dark-600">
+                            <div>
+                                <h3 class="text-white font-medium">Автосохранение</h3>
+                                <p class="text-sm text-gray-400">Сохранять историю чатов</p>
+                            </div>
+                            <button onclick="toggleSetting(this)" class="w-12 h-6 bg-cerber-600 rounded-full relative transition-colors">
+                                <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full transition-all"></div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 p-4 bg-dark-800 rounded-xl border border-dark-600">
+                        <h3 class="text-white font-medium mb-2">О CerberAI</h3>
+                        <p class="text-sm text-gray-400 mb-4">Версия 2.0.0</p>
+                        <p class="text-sm text-gray-500">
+                            🔱 Создан и разработан <strong class="text-cerber-400">Каином Сумраком</strong><br>
+                            📞 Поддержка: @Ivanka58
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="glass-panel px-6 py-3 rounded-xl flex items-center gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-cerber-400"></i>
+            <span id="toast-message" class="text-white">Notification</span>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State
+        let currentSection = 'chat';
+        let tokens = 100;
+        let isVip = false;
+        let messages = [];
+        let currentRequestType = 'auto';
+        let isProcessing = false;
+
+        // AI Models Data (from models.ts)
+        const aiModels = [
+            { name: "GPT-4o", category: "OpenAI GPT", type: "text", tier: "pro", tokensPerRequest: 22, description: "Мощная мультимодальная модель" },
+            { name: "GPT-4.5", category: "OpenAI GPT", type: "text", tier: "pro", tokensPerRequest: 28, description: "Расширенные возможности GPT-4" },
+            { name: "o1", category: "OpenAI GPT", type: "text", tier: "ultra", tokensPerRequest: 40, description: "Модель с расширенным мышлением" },
+            { name: "o3", category: "OpenAI GPT", type: "text", tier: "ultra", tokensPerRequest: 50, description: "Продвинутое рассуждение o3" },
+            { name: "DeepSeek-V3", category: "DeepSeek", type: "text", tier: "ultra", tokensPerRequest: 35, description: "Третья версия, топовая модель" },
+            { name: "DeepSeek-R1", category: "DeepSeek", type: "text", tier: "ultra", tokensPerRequest: 40, description: "Reasoning-модель R1" },
+            { name: "Claude Opus 4.6", category: "Anthropic Claude", type: "text", tier: "ultra", tokensPerRequest: 65, description: "Новейший флагман Claude" },
+            { name: "Claude Sonnet 4.6", category: "Anthropic Claude", type: "text", tier: "pro", tokensPerRequest: 28, description: "Последний Sonnet" },
+            { name: "Grok-5", category: "xAI Grok", type: "text", tier: "ultra", tokensPerRequest: 70, description: "Самый мощный Grok" },
+            { name: "Gemini 2.5 Pro", category: "Google Gemini", type: "text", tier: "pro", tokensPerRequest: 25, description: "Профессиональный Gemini 2.5" },
+            { name: "Gemini Ultra", category: "Google Gemini", type: "text", tier: "ultra", tokensPerRequest: 45, description: "Самый мощный Gemini" },
+            { name: "DALL-E 3", category: "Генерация изображений", type: "image", tier: "pro", tokensPerRequest: 40, description: "Фотореалистичные изображения" },
+            { name: "Midjourney v6", category: "Генерация изображений", type: "image", tier: "ultra", tokensPerRequest: 55, description: "Лучший Midjourney" },
+            { name: "Stable Diffusion XL", category: "Stability AI", type: "image", tier: "pro", tokensPerRequest: 30, description: "Флагман SDXL 1.0" },
+        ];
+
+        const tokenPacks = [
+            { id: "starter", label: "🌱 Стартер", tokens: 500, stars: 50, description: "500 токенов — хватит на 50+ простых запросов" },
+            { id: "standard", label: "⚡ Стандарт", tokens: 1200, stars: 100, description: "1200 токенов — идеально для регулярного использования" },
+            { id: "pro", label: "🔥 Про", tokens: 3500, stars: 250, description: "3500 токенов — для активных пользователей" },
+            { id: "ultimate", label: "👑 Ультимат", tokens: 8000, stars: 500, description: "8000 токенов — максимальный пак, самая выгодная цена" },
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            populateModels();
+            populateTokenPacks();
+            loadChatHistory();
+        });
+
+        function populateModels() {
+            const grid = document.getElementById('models-grid');
+            const tierColors = {
+                basic: 'border-gray-600',
+                standard: 'border-cerber-600',
+                pro: 'border-purple-600',
+                ultra: 'border-amber-500'
+            };
+            const tierBg = {
+                basic: 'bg-gray-500/10',
+                standard: 'bg-cerber-500/10',
+                pro: 'bg-purple-500/10',
+                ultra: 'bg-amber-500/10'
+            };
+
+            aiModels.forEach(model => {
+                const card = document.createElement('div');
+                card.className = `model-card glass-panel rounded-xl p-4 border-l-4 ${tierColors[model.tier]} ${tierBg[model.tier]}`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-2">
+                        <h3 class="font-semibold text-white">${model.name}</h3>
+                        <span class="text-xs px-2 py-1 rounded-full bg-dark-700 text-gray-300 capitalize">${model.tier}</span>
+                    </div>
+                    <p class="text-sm text-gray-400 mb-2">${model.description}</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <i data-lucide="coins" class="w-3 h-3"></i>
+                        <span>${model.tokensPerRequest} токенов</span>
+                        <span class="mx-2">•</span>
+                        <span class="capitalize">${model.type}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function populateTokenPacks() {
+            const container = document.getElementById('token-packs');
+            tokenPacks.forEach(pack => {
+                const card = document.createElement('div');
+                card.className = 'glass-panel rounded-xl p-4 hover:bg-dark-700 transition-all cursor-pointer';
+                card.onclick = () => buyTokens(pack);
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-semibold text-white">${pack.label}</h3>
+                        <span class="text-amber-400 font-bold">⭐${pack.stars}</span>
+                    </div>
+                    <p class="text-2xl font-bold text-cerber-400 mb-1">${pack.tokens}</p>
+                    <p class="text-xs text-gray-400">${pack.description}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+
+            // Update nav
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(`nav-${section}`).classList.add('active');
+
+            currentSection = section;
+
+            // Close sidebar on mobile
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        }
+
+        function setRequestType(type) {
+            currentRequestType = type;
+            document.querySelectorAll('.request-type-btn').forEach(btn => {
+                if (btn.dataset.type === type) {
+                    btn.classList.remove('bg-dark-700', 'text-gray-400');
+                    btn.classList.add('bg-cerber-600', 'text-white');
+                } else {
+                    btn.classList.add('bg-dark-700', 'text-gray-400');
+                    btn.classList.remove('bg-cerber-600', 'text-white');
+                }
+            });
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+
+            if (!message || isProcessing) return;
+
+            if (tokens <= 0 && !isVip) {
+                showToast('❌ Недостаточно токенов! Пополните баланс.');
+                return;
+            }
+
+            // Add user message
+            addMessage(message, 'user');
+            input.value = '';
+            input.style.height = 'auto';
+
+            // Show typing indicator
+            showTypingIndicator();
+            isProcessing = true;
+            document.getElementById('send-btn').disabled = true;
+
+            // Simulate AI processing
+            setTimeout(() => {
+                removeTypingIndicator();
+                processAIResponse(message);
+                isProcessing = false;
+                document.getElementById('send-btn').disabled = false;
+            }, 1500 + Math.random() * 1000);
+        }
+
+        function addMessage(content, role, metadata = {}) {
+            const container = document.getElementById('messages-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex gap-4 animate-float';
+
+            const isUser = role === 'user';
+            const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+            let header = '';
+            if (!isUser && metadata.model) {
+                const tierEmoji = { basic: '🟢', standard: '🔵', pro: '🟣', ultra: '⭐' };
+                const typeEmoji = { text: '💬', code: '💻', image: '🎨', video: '🎬', short: '⚡', detailed: '📊', emotional: '💙' };
+                header = `<span class="text-cerber-400">${tierEmoji[metadata.tier] || '🔵'} ${typeEmoji[metadata.type] || '💬'} ${metadata.model}</span> • `;
+            }
+
+            messageDiv.innerHTML = `
+                <div class="w-10 h-10 rounded-xl ${isUser ? 'bg-gradient-to-br from-purple-600 to-pink-600' : 'bg-gradient-to-br from-cerber-500 to-purple-600'} flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="${isUser ? 'user' : 'brain-circuit'}" class="w-6 h-6 text-white"></i>
+                </div>
+                <div class="flex-1 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-white">${isUser ? 'Вы' : 'CerberAI'}</span>
+                        ${!isUser ? header : ''}
+                        <span class="text-xs text-gray-500">${time}</span>
+                    </div>
+                    <div class="${isUser ? 'message-bubble-user' : 'message-bubble-ai'} rounded-2xl ${isUser ? 'rounded-tr-sm' : 'rounded-tl-sm'} p-4 max-w-3xl">
+                        <div class="text-gray-100 leading-relaxed whitespace-pre-wrap">${formatMessage(content)}</div>
+                        ${metadata.tokens ? `<div class="mt-2 pt-2 border-t border-white/10 text-xs text-gray-400">💰 Потрачено: ${metadata.tokens} токенов</div>` : ''}
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(messageDiv);
+            lucide.createIcons();
+            container.scrollTop = container.scrollHeight;
+
+            messages.push({ role, content, timestamp: Date.now(), ...metadata });
+            updateStats();
+        }
+
+        function formatMessage(text) {
+            // Simple markdown formatting
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code class="bg-dark-900 px-1 py-0.5 rounded text-cerber-400 font-mono text-sm">$1</code>')
+                .replace(/```([\s\S]*?)```/g, '<pre class="bg-dark-900 p-3 rounded-lg overflow-x-auto mt-2"><code class="text-sm font-mono">$1</code></pre>');
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('messages-container');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'flex gap-4';
+            typingDiv.innerHTML = `
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cerber-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="brain-circuit" class="w-6 h-6 text-white"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="font-semibold text-white">CerberAI</span>
+                        <span class="text-xs text-gray-500">анализирует...</span>
+                    </div>
+                    <div class="message-bubble-ai rounded-2xl rounded-tl-sm p-4 inline-flex items-center gap-1">
+                        <div class="typing-dot w-2 h-2 bg-gray-400 rounded-full"></div>
+                        <div class="typing-dot w-2 h-2 bg-gray-400 rounded-full"></div>
+                        <div class="typing-dot w-2 h-2 bg-gray-400 rounded-full"></div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            lucide.createIcons();
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function processAIResponse(userMessage) {
+            // Simulate routing logic
+            const lowerMsg = userMessage.toLowerCase();
+            let route = {
+                requestType: 'text',
+                complexity: 'standard',
+                model: 'Gemini 2.5 Flash',
+                tokens: 12,
+                tier: 'standard'
+            };
+
+            if (currentRequestType !== 'auto') {
+                route.requestType = currentRequestType;
+            } else if (lowerMsg.includes('код') || lowerMsg.includes('python') || lowerMsg.includes('javascript')) {
+                route.requestType = 'code';
+                route.complexity = 'pro';
+                route.model = 'DeepSeek Coder-V2';
+                route.tokens = 22;
+                route.tier = 'pro';
+            } else if (lowerMsg.includes('изображение') || lowerMsg.includes('картинк') || lowerMsg.includes('фото')) {
+                route.requestType = 'image';
+                route.complexity = 'pro';
+                route.model = 'DALL-E 3';
+                route.tokens = 40;
+                route.tier = 'pro';
+            } else if (lowerMsg.includes('объясни') || lowerMsg.includes('подробно')) {
+                route.requestType = 'detailed';
+                route.complexity = 'pro';
+                route.model = 'GPT-4o';
+                route.tokens = 22;
+                route.tier = 'pro';
+            } else if (lowerMsg.includes('кто тебя создал') || lowerMsg.includes('создатель')) {
+                addMessage('🔱 **CerberAI** создан и разработан **Каином Сумраком** — талантливым создателем ИИ-решений.\n\nПо вопросам поддержки: @Ivanka58', 'assistant', route);
+                return;
+            }
+
+            // Generate response based on type
+            let response = '';
+            switch(route.requestType) {
+                case 'code':
+                    response = `Вот пример кода:\n\n\`\`\`python\ndef hello_world():\n    print("Hello, CerberAI!")\n    return "Готово"\n\nhello_world()\n\`\`\`\n\nЭтот код определяет функцию и вызывает её. Могу объяснить подробнее!`;
+                    break;
+                case 'image':
+                    response = `🎨 **${route.model}**\n\nГенерирую изображение по запросу: "${userMessage}"\n\n_Система обрабатывает ваш запрос. Промт отправлен в модель._\n\n⚠️ *В веб-версии генерация изображений ограничена. Используйте Telegram-бот для полной функциональности.*`;
+                    break;
+                case 'detailed':
+                    response = `**Детальный анализ:**\n\n1. **Первый аспект** — здесь я разбираю основную тему вашего вопроса\n2. **Второй аспект** — дополнительные нюансы и связанные темы\n3. **Третий аспект** — практическое применение\n\n**Вывод:** основная мысль и рекомендации по дальнейшим действиям.\n\nЕсли нужно углубиться в какой-то конкретный пункт — спрашивайте!`;
+                    break;
+                default:
+                    response = `Я получил ваш запрос: "${userMessage}"\n\n**Выбранная модель:** ${route.model}\n**Сложность:** ${route.complexity}\n**Тип:** ${route.requestType}\n\nЭто демо-версия веб-интерфейса. Для полноценного общения с 130+ моделями используйте наш Telegram-бот @CerberAIBot.`;
+            }
+
+            // Deduct tokens
+            if (!isVip) {
+                tokens -= route.tokens;
+                updateTokens();
+            }
+
+            addMessage(response, 'assistant', { 
+                model: route.model, 
+                type: route.requestType, 
+                tier: route.tier,
+                tokens: route.tokens 
+            });
+        }
+
+        function updateTokens() {
+            document.getElementById('sidebar-tokens').textContent = tokens;
+            document.getElementById('balance-amount').textContent = tokens;
+        }
+
+        function updateStats() {
+            const userMessages = messages.filter(m => m.role === 'user').length;
+            const tokensSpent = messages.filter(m => m.tokens).reduce((sum, m) => sum + (m.tokens || 0), 0);
+
+            document.getElementById('stat-messages').textContent = messages.length;
+            document.getElementById('stat-tokens').textContent = tokensSpent;
+        }
+
+        function buyTokens(pack) {
+            showToast(`💰 Пакет "${pack.label}" — перенаправляем на оплату...`);
+            // Simulate purchase
+            setTimeout(() => {
+                tokens += pack.tokens;
+                updateTokens();
+                showToast(`✅ Зачислено ${pack.tokens} токенов!`);
+            }, 1500);
+        }
+
+        function startNewChat() {
+            document.getElementById('messages-container').innerHTML = `
+                <div class="flex gap-4">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cerber-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="brain-circuit" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div class="flex-1 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-white">CerberAI</span>
+                            <span class="text-xs text-gray-500">сейчас</span>
+                        </div>
+                        <div class="message-bubble-ai rounded-2xl rounded-tl-sm p-4 max-w-3xl">
+                            <p class="text-gray-200 leading-relaxed">Начат новый чат! Чем могу помочь?</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            messages = [];
+            lucide.createIcons();
+            showSection('chat');
+        }
+
+        function loadChatHistory() {
+            const history = [
+                { title: 'Помощь с кодом', date: '2 часа назад' },
+                { title: 'Генерация изображения', date: 'Вчера' },
+                { title: 'Объяснение теории', date: '3 дня назад' },
+            ];
+
+            const container = document.getElementById('chat-history');
+            history.forEach(chat => {
+                const item = document.createElement('button');
+                item.className = 'w-full text-left px-3 py-2 rounded-lg hover:bg-dark-700 transition-all group';
+                item.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="message-square" class="w-4 h-4 text-gray-500 group-hover:text-cerber-400"></i>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm text-gray-300 truncate">${chat.title}</p>
+                            <p class="text-xs text-gray-600">${chat.date}</p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function toggleSetting(btn) {
+            const dot = btn.querySelector('div');
+            const isActive = btn.classList.contains('bg-cerber-600');
+
+            if (isActive) {
+                btn.classList.remove('bg-cerber-600');
+                btn.classList.add('bg-dark-600');
+                dot.classList.remove('right-1');
+                dot.classList.add('left-1');
+                dot.classList.remove('bg-white');
+                dot.classList.add('bg-gray-400');
+            } else {
+                btn.classList.add('bg-cerber-600');
+                btn.classList.remove('bg-dark-600');
+                dot.classList.remove('left-1');
+                dot.classList.add('right-1');
+                dot.classList.add('bg-white');
+                dot.classList.remove('bg-gray-400');
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Responsive sidebar
+        if (window.innerWidth < 1024) {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+        }
+    </script>
+</body>
+</html>
